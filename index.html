@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>RY Protocol - Thanks Access</title>
+  <style>
+    :root{
+      --bg:#070b07; --fg:#35ff6a; --dim:#1ea647; --warn:#ffcc00; --bad:#ff4d4d;
+      --line:#143118;
+    }
+    body{
+      margin:0;
+      background:radial-gradient(1200px 600px at 20% 10%, #0e1d10, var(--bg));
+      color:var(--fg);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      min-height:100vh; display:flex; align-items:center; justify-content:center;
+    }
+    .frame{
+      width:min(920px, 96vw);
+      border:1px solid var(--line);
+      background:linear-gradient(180deg, rgba(8,16,9,.88), rgba(4,8,4,.92));
+      box-shadow:0 20px 60px rgba(0,0,0,.55);
+      border-radius:16px; overflow:hidden;
+    }
+    .topbar{
+      display:flex; align-items:center; gap:10px;
+      padding:10px 14px; border-bottom:1px solid var(--line);
+      background:rgba(0,0,0,.25);
+    }
+    .dot{width:10px;height:10px;border-radius:99px;opacity:.9}
+    .dot.r{background:#ff5f56}.dot.y{background:#ffbd2e}.dot.g{background:#27c93f}
+    .title{margin-left:6px; color:#bfffd0; font-size:13px; opacity:.85}
+    .content{padding:14px 14px 18px}
+    .screen{
+      background:rgba(0,0,0,.25);
+      border:1px solid var(--line);
+      border-radius:12px;
+      padding:14px;
+      min-height:420px;
+      position:relative;
+    }
+    .scanlines{
+      pointer-events:none; position:absolute; inset:0;
+      background:repeating-linear-gradient(to bottom, rgba(255,255,255,.03), rgba(255,255,255,.03) 1px, rgba(0,0,0,0) 3px, rgba(0,0,0,0) 6px);
+      mix-blend-mode:overlay; opacity:.25; border-radius:12px;
+    }
+    .row{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+    .pill{
+      border:1px solid var(--line);
+      background:rgba(0,0,0,.22);
+      padding:6px 10px; border-radius:999px;
+      font-size:12px; color:#bfffd0; opacity:.9;
+    }
+    .log{ margin-top:12px; white-space:pre-wrap; line-height:1.45; font-size:13px; }
+    .prompt{color:#bfffd0}
+    .dim{color:var(--dim)}
+    .warn{color:var(--warn)}
+    .bad{color:var(--bad)}
+    .panel{
+      margin-top:14px; border:1px solid var(--line);
+      border-radius:12px; background:rgba(0,0,0,.18); padding:12px;
+    }
+    input{
+      background:#061006; border:1px solid var(--line);
+      color:var(--fg); padding:10px 12px; border-radius:10px; outline:none;
+      font-family:inherit; width:min(320px, 70vw);
+    }
+    button{
+      background:linear-gradient(180deg, rgba(53,255,106,.18), rgba(53,255,106,.06));
+      border:1px solid var(--line); color:#d6ffe2;
+      padding:10px 12px; border-radius:10px; cursor:pointer; font-family:inherit;
+    }
+    button:hover{filter:brightness(1.15)}
+    button:disabled{opacity:.4; cursor:not-allowed}
+    .grid{ display:grid; grid-template-columns:1fr; gap:12px; }
+    @media (min-width: 820px){ .grid{grid-template-columns: 1.2fr .8fr;} }
+    .card{
+      border:1px solid var(--line); background:rgba(0,0,0,.20);
+      border-radius:14px; padding:14px;
+    }
+    .big{ font-size:20px; color:#e3ffea; margin:0 0 6px 0; letter-spacing:.3px; }
+    .small{
+      margin:0; color:#bfffd0; opacity:.92; line-height:1.6;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Yu Gothic", Arial, sans-serif;
+      font-size:14px;
+    }
+    .badge{
+      display:inline-block; border:1px solid #2cff67;
+      padding:6px 10px; border-radius:999px; font-size:12px;
+      margin-top:10px; background:rgba(46,255,103,.08); color:#dfffe9;
+    }
+    .footerhint{ margin-top:10px; font-size:11px; opacity:.7; color:#bfffd0; }
+    pre{
+      margin:10px 0 0 0; padding:12px; border-radius:12px;
+      border:1px solid var(--line); background:rgba(0,0,0,.25);
+      overflow:auto; color:#d6ffe2; font-size:12px; line-height:1.45;
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <div class="topbar">
+      <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+      <div class="title">RY-PROTOCOL v1.0 // terminal session</div>
+    </div>
+    <div class="content">
+      <div class="screen">
+        <div class="scanlines"></div>
+
+        <div class="row">
+          <div class="pill">MODE: THANK-YOU SYSTEM</div>
+          <div class="pill" id="statusPill">STATUS: <span class="warn">LOCKED</span></div>
+          <div class="pill">DATA: local-only / no tracking</div>
+        </div>
+
+        <div class="grid">
+          <div class="card">
+            <div class="log" id="log"></div>
+
+            <div class="panel" id="authPanel">
+              <div class="row">
+                <span class="prompt">ACCESS KEY</span>
+                <span class="dim">(カードに書いてあるキーを入力)</span>
+              </div>
+              <div class="row" style="margin-top:10px">
+              <input id="codeInput" placeholder="" autocomplete="off" />
+                <button id="unlockBtn">UNLOCK</button>
+              </div>
+              <div class="footerhint">※これは演出です。個人情報や位置情報は取得しません。</div>
+            </div>
+
+            <div class="panel" id="missionPanel" style="display:none">
+              <div class="row">
+                <span class="prompt">MISSION MENU</span>
+                <span class="dim">（順番に実行！）</span>
+              </div>
+              <div class="row" style="margin-top:10px">
+                <button id="m1">1) run boot_check.exe</button>
+                <button id="m2" disabled>2) decrypt_RY_message.bin</button>
+                <button id="m3" disabled>3) generate_certificate.pdf</button>
+              </div>
+              <div class="footerhint">Tip: ボタンを押すたびにログが増える＝システムが動いてる感。</div>
+            </div>
+          </div>
+
+          <div class="card" id="resultCard" style="display:none">
+            <h2 class="big">ACCESS GRANTED ✅</h2>
+            <p class="small" id="thanksText"></p>
+            <div class="badge" id="badge"></div>
+            <p class="small" style="margin-top:10px" id="extra"></p>
+
+            <div class="panel" style="margin-top:14px">
+              <div class="row">
+                <span class="prompt">SYSTEM</span>
+                <span class="dim">(ちょっとだけ仕組みをのぞく)</span>
+              </div>
+              <div class="row" style="margin-top:10px">
+                <button id="viewSourceBtn">View System Structure</button>
+              </div>
+              <pre id="sourceBox" style="display:none"></pre>
+              <div class="footerhint">※学習用に簡略化した“しくみ”です（本物のセキュリティ用途ではないよ）。</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+<script>
+  // ============================
+  // りこが編集する場所（ここだけ）
+  // ============================
+  const CONFIG = {
+    accessKey: "RY",                 // ←短いキー
+    kidName: "RY",                   // ←相手の表示名（イニシャルでOK）
+    fromName: "りこ",                // ←差出人
+    message: "ギフトカードありがとう！すごく嬉しかったよ。padちゃんもキーボードちゃんもお気に入りだっかからやさしくしてね！",
+    bonus: "会ったらPCの話しようね。勉強していろいろ教えてー",
+    title: "RY Certified SysExplorer", // ←称号
+  };
+
+  // ============================
+  // ここから下は基本いじらなくてOK
+  // ============================
+  const logEl = document.getElementById("log");
+  const statusPill = document.getElementById("statusPill");
+  const authPanel = document.getElementById("authPanel");
+  const missionPanel = document.getElementById("missionPanel");
+  const unlockBtn = document.getElementById("unlockBtn");
+  const codeInput = document.getElementById("codeInput");
+
+  const m1 = document.getElementById("m1");
+  const m2 = document.getElementById("m2");
+  const m3 = document.getElementById("m3");
+
+  const resultCard = document.getElementById("resultCard");
+  const thanksText = document.getElementById("thanksText");
+  const badge = document.getElementById("badge");
+  const extra = document.getElementById("extra");
+
+  const viewSourceBtn = document.getElementById("viewSourceBtn");
+  const sourceBox = document.getElementById("sourceBox");
+
+  function nowStamp(){
+    const d = new Date();
+    const pad = (n)=>String(n).padStart(2,"0");
+    return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  }
+
+  function typeLine(text, delay=14){
+    return new Promise((resolve)=>{
+      let i=0;
+      const tick=()=>{
+        logEl.textContent += (text[i] ?? "");
+        i++;
+        if(i<=text.length) setTimeout(tick, delay);
+        else { logEl.textContent += "\n"; resolve(); }
+      };
+      tick();
+    });
+  }
+
+  async function boot(){
+    logEl.textContent = "";
+    await typeLine(`[${nowStamp()}] boot: RY-PROTOCOL v1.0 starting...`, 10);
+    await typeLine(`load: core_module ... ok`, 10);
+    await typeLine(`load: auth_module ... ok`, 10);
+    await typeLine(`load: decrypt_module ... ok`, 10);
+    await typeLine(`network: offline_mode=true (safe)`, 10);
+    await typeLine(`user detected: ${CONFIG.kidName}`, 10);
+    await typeLine(`status: LOCKED`, 10);
+    await typeLine(`hint: enter ACCESS KEY to continue.`, 10);
+  }
+
+  async function deny(){
+    await typeLine(`auth: ${nowStamp()} -> ACCESS DENIED`, 10);
+    await typeLine(`reason: invalid_key`, 10);
+    await typeLine(`tip: check the card for the correct key.`, 10);
+  }
+
+  async function unlock(){
+    statusPill.innerHTML = `STATUS: <span class="dim">AUTH...</span>`;
+    const v = (codeInput.value || "").trim();
+    await typeLine(`\n$ auth --key "${v}"`, 8);
+    await typeLine(`input received`, 10);
+    await typeLine(`verifying key...`, 10);
+
+    if(v !== CONFIG.accessKey){
+      statusPill.innerHTML = `STATUS: <span class="warn">LOCKED</span>`;
+      await typeLine(`match: FALSE`, 10);
+      await deny();
+      return;
+    }
+
+    await typeLine(`match: TRUE`, 10);
+    await typeLine(`token issued (local)`, 10);
+    await typeLine(`status: UNLOCKED`, 10);
+    statusPill.innerHTML = `STATUS: <span style="color:#35ff6a">UNLOCKED</span>`;
+    authPanel.style.display = "none";
+    missionPanel.style.display = "block";
+  }
+
+  async function runM1(){
+    m1.disabled = true;
+    await typeLine(`\n$ run boot_check.exe`, 8);
+    await typeLine(`cpu: ok`, 10);
+    await typeLine(`ram: ok`, 10);
+    await typeLine(`disk: ok`, 10);
+    await typeLine(`result: READY`, 10);
+    m2.disabled = false;
+  }
+
+  async function runM2(){
+    m2.disabled = true;
+    await typeLine(`\n$ decrypt_RY_message.bin`, 8);
+    await typeLine(`decrypt: █▒▒▒▒▒▒▒▒▒ 12%`, 10);
+    await typeLine(`decrypt: ████▒▒▒▒▒▒ 46%`, 10);
+    await typeLine(`decrypt: ███████▒▒▒ 79%`, 10);
+    await typeLine(`decrypt: ██████████ 100%`, 10);
+    await typeLine(`payload: OK`, 10);
+    m3.disabled = false;
+  }
+
+  async function runM3(){
+    m3.disabled = true;
+    await typeLine(`\n$ generate_certificate.pdf`, 8);
+    await typeLine(`render: done`, 10);
+    await typeLine(`\n>>> ACCESS GRANTED. opening card...`, 10);
+
+    thanksText.textContent = `${CONFIG.kidName}へ\n\n${CONFIG.message}\n\n— ${CONFIG.fromName}`;
+    badge.textContent = `称号: ${CONFIG.title}`;
+    extra.textContent = `BONUS: ${CONFIG.bonus}`;
+    resultCard.style.display = "block";
+
+    await typeLine(`log: (demo) session closed safely.`, 10);
+  }
+
+  viewSourceBtn.addEventListener("click", ()=>{
+    const code = `// RY-PROTOCOL (simplified)\n` +
+`const KEY = "${CONFIG.accessKey}";\n\n` +
+`function authenticate(input){\n` +
+`  // compare input with KEY\n` +
+`  return input === KEY;\n` +
+`}\n\n` +
+`function decryptMessage(){\n` +
+`  // if auth OK, show message\n` +
+`  return "Thank you, RY!";\n` +
+`}\n`;
+    sourceBox.textContent = code;
+    sourceBox.style.display = (sourceBox.style.display === "none") ? "block" : "none";
+  });
+
+  unlockBtn.addEventListener("click", unlock);
+  codeInput.addEventListener("keydown", (e)=>{ if(e.key==="Enter") unlock(); });
+  m1.addEventListener("click", runM1);
+  m2.addEventListener("click", runM2);
+  m3.addEventListener("click", runM3);
+
+  boot();
+</script>
+</body>
+</html>
